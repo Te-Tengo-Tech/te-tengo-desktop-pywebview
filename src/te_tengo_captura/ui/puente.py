@@ -10,6 +10,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from te_tengo_captura.captura.vista_previa import ESPERA_S
+
 
 @dataclass(frozen=True, slots=True)
 class Acciones:
@@ -72,6 +74,7 @@ class Puente:
             "skel": False,
         },
         acciones: Acciones | None = None,
+        vista_previa_fotograma: Callable[..., dict[str, Any] | None] = lambda _c, **_p: None,
     ) -> None:
         self._estado = estado
         self._ocultar = ocultar
@@ -79,6 +82,7 @@ class Puente:
         self._reintentar_ahora = reintentar_ahora
         self._vista_previa = vista_previa
         self._modo_vista_previa = modo_vista_previa
+        self._vista_previa_fotograma = vista_previa_fotograma
         self._acciones = acciones or Acciones()
 
     def estado(self) -> dict[str, Any]:
@@ -105,6 +109,38 @@ class Puente:
         """The newest frame of a camera as base64 JPEG, only for this window (CA-29.8)."""
         jpeg = self._vista_previa(str(clave))
         return {"jpeg": base64.b64encode(jpeg).decode("ascii") if jpeg else None}
+
+    def vistaPreviaFotograma(  # noqa: N802 (JavaScript name)
+        self,
+        clave: str,
+        cuadro: int = -1,
+        pose: int = -1,
+        video: bool = True,
+        esqueleto: bool = False,
+        grande: bool = False,
+    ) -> dict[str, Any]:
+        """The smooth preview (CA-29.8, only for this window): waits a moment for a frame or a
+        pose newer than ``cuadro`` / ``pose`` and answers with just what changed; the frame as
+        base64 JPEG (never when ``video`` is off) and the skeleton apart, as normalised points."""
+        r = self._vista_previa_fotograma(
+            str(clave),
+            cuadro=int(cuadro),
+            pose=int(pose),
+            video=bool(video),
+            esqueleto=bool(esqueleto),
+            grande=bool(grande),
+            espera_s=ESPERA_S,
+        )
+        if r is None:
+            return {
+                "cuadro": int(cuadro),
+                "pose_n": int(pose),
+                "vivo": False,
+                "jpeg": None,
+                "pose": None,
+            }
+        jpeg = r.get("jpeg")
+        return {**r, "jpeg": base64.b64encode(jpeg).decode("ascii") if jpeg else None}
 
     def vistaPreviaModo(self, video: bool, esqueleto: bool) -> dict[str, bool]:  # noqa: N802
         """«Qué se ve» in the local preview: «Video» and «Esqueleto» (at least one stays on)."""

@@ -20,6 +20,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 from te_tengo_captura import i18n
 from te_tengo_captura.actualizaciones.alerta import SeguimientoAlerta
@@ -280,6 +281,10 @@ class Agente:
     def vista_previa_jpeg(self, clave: str, modo: ModoVista = ModoVista.VIDEO) -> bytes | None:
         """The newest frame of the camera for the «Cámaras» tab, only on this PC."""
         return self.vista_previa.jpeg(modo) if clave == self.clave_camara else None
+
+    def vista_previa_fotograma(self, clave: str, **pedido: Any) -> dict[str, Any] | None:
+        """What changed in the preview since the window's last frame (see ``fotograma``)."""
+        return self.vista_previa.fotograma(**pedido) if clave == self.clave_camara else None
 
     def reintentar_ahora(self) -> bool:
         """«Reintentar ahora»: a heartbeat right now, and the outbox right after."""

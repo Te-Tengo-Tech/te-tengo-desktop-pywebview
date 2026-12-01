@@ -1,6 +1,7 @@
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -114,6 +115,9 @@ def test_ejecutar_abre_la_ventana_inicia_y_detiene_el_agente(
             return True
 
         def vista_previa_jpeg(self, clave: str) -> bytes | None:
+            return None
+
+        def vista_previa_fotograma(self, clave: str, **pedido: Any) -> dict[str, Any] | None:
             return None
 
         def cambiar_vista_previa(self, video: bool, esqueleto: bool) -> dict[str, bool]:

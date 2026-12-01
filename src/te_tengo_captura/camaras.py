@@ -568,17 +568,34 @@ class SupervisorCamaras:
     def vista_previa_jpeg(self, clave: str, modo: ModoVista = ModoVista.VIDEO) -> bytes | None:
         """The «Cámaras» tab's local preview: a camera in use (drawn for ``modo``) or a webcam
         «sin usar» (always the video: nothing estimates its pose)."""
+        vista, con_pose = self._vista_de(clave)
+        if vista is None:
+            return None
+        return vista.jpeg(modo if con_pose else ModoVista.VIDEO)
+
+    def vista_previa_fotograma(self, clave: str, **pedido: Any) -> dict[str, Any] | None:
+        """The smooth preview: what changed since the window's last frame (see ``fotograma``)."""
+        vista, con_pose = self._vista_de(clave)
+        if vista is None:
+            return None
+        if not con_pose:
+            pedido["esqueleto"] = False  # a webcam «sin usar» has no pose
+        return vista.fotograma(**pedido)
+
+    def _vista_de(self, clave: str) -> tuple[VistaPreviaLocal | None, bool]:
+        """The local preview of ``clave`` (and whether its pose is estimated); ``None`` while a
+        webcam «sin usar» is just being opened or when it must not be shown."""
         with self._candado:
             agente = self.agentes.get(clave)
         if agente is not None:
-            return agente.vista_previa.jpeg(modo)
+            return agente.vista_previa, True
         if not self._consentimiento():
-            return None  # no webcam is opened without the monitoring consent
+            return None, False  # no webcam is opened without the monitoring consent
         with self._candado:
             if clave in self._previas:
-                return None
+                return None, False
             if not any(d.dispositivo_id == clave for d in self.dispositivos or []):
-                return None
+                return None, False
             local = self._locales.get(clave)
             if local is None or not local[1].vivo:
                 vista = VistaPreviaLocal(self._reloj)
@@ -588,8 +605,8 @@ class SupervisorCamaras:
                 self._locales[clave] = (vista, lector)
                 vista.jpeg()  # marks it as asked for before the reader starts
                 lector.iniciar()
-                return None
-        return local[0].jpeg()
+                return None, False
+        return local[0], False
 
     # ------------------------------------------------------------------ state
 

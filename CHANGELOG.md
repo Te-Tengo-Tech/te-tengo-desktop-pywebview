@@ -4,6 +4,9 @@ Format based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/); 
 
 ## [Unreleased]
 
+### Added
+- **Full-screen, smooth local camera preview** («Cámaras»): a «Pantalla completa» button (Escape leaves) makes the preview take the whole window with a sharper frame (960 px wide instead of 480). The window no longer asks for one picture every 0.25 s: it asks the agent for what changed since the frame and pose it already has (`vistaPreviaFotograma`, a long poll of at most 80 ms, one request at a time, frames no faster than 24 per second), so a webcam frame is shown as soon as it exists. The skeleton travels apart from the picture as a few normalised points and the window draws it over a `<canvas>`, easing from the last pose to the new one on every screen refresh; in «Esqueleto» only mode no picture of the room is sent at all. A window without the new bridge call falls back to the previous per-request picture.
+
 ### Fixed
 - **Queuing an event or a clip no longer waits for a send in progress.** The outbox held one lock for a whole sending pass, requests included, so during an outage (each request waiting up to the HTTP client's 10 s timeout) the capture thread blocked when it queued an event, a clip or its landmarks: frames reached the classifier up to several seconds late. Now `ColaEnvios` holds its database lock only for local work and a separate lock lets one pass run at a time across requests; what is queued during a pass goes out in the next one, which the sender starts at once. Lanes, order, idempotency and backoff are unchanged; `cerrar()` still waits for a pass under way. Tests: queuing while an event's or a clip's request hangs takes well under 0.5 s, and closing waits for the pass.
 
