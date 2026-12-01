@@ -65,6 +65,8 @@
     /* «Qué se ve» (app-movil core.js): video and body */
     video:'<rect x="2.5" y="6" width="13.5" height="12" rx="3"/><path d="M16 10.5l5.5-3v9l-5.5-3"/>',
     body:'<circle cx="12" cy="4.6" r="2"/><path d="M12 7v6.5M12 13.5l-3.5 6.5M12 13.5l3.5 6.5M7 10.2l5-1.7 5 1.7"/><circle cx="7" cy="10.2" r=".9" fill="currentColor"/><circle cx="17" cy="10.2" r=".9" fill="currentColor"/><circle cx="8.5" cy="20" r=".9" fill="currentColor"/><circle cx="15.5" cy="20" r=".9" fill="currentColor"/>',
+    expand:'<path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5"/>',
+    shrink:'<path d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20"/>',
     arrowDown:'<path d="M12 4.5v15M6 13.5l6 6 6-6"/>',
     arrowUp:'<path d="M12 19.5v-15M6 10.5l6-6 6 6"/>',
     list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.1" fill="currentColor"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor"/><circle cx="4.5" cy="17.5" r="1.1" fill="currentColor"/>',
@@ -388,8 +390,8 @@
     if(d.busy) return '<div class="cpane"><div class="pane-empty" role="status">'+ic('warn')+'<h2 class="t-h2">'+tx('cam.otro_programa')+'</h2>'+
       '<p class="t-small">'+tx('cam.cierralo')+'</p><button class="btn btn-secondary" data-act="rescan">'+ic('refresh')+tx('cam.buscar')+'</button></div></div>';
     const by = d.room ? (d.by==='pc' ? tx('cam.by_pc') : d.by==='app' ? tx('cam.by_app') : tx('cam.by_nombre')) : tx('cam.by_ninguna');
-    return '<div class="cpane info"><figure class="pv2 art" id="pv" data-clave="'+esc(d.id)+'">'+roomSVG(d.room || '')+'<img class="pv-img" id="pv-img" alt="" hidden>'+
-      '<figcaption class="pv-tag">'+ic('eye')+tx('cam.vista_previa', {cam:esc(d.name)})+'</figcaption>'+PV_TIP()+PV_MODE(E, d)+'</figure>'+
+    return '<div class="cpane info">'+PV_OPEN(U, d)+
+      '<figcaption class="pv-tag">'+ic('eye')+tx('cam.vista_previa', {cam:esc(d.name)})+'</figcaption>'+PV_TIP()+PV_MODE(E, d)+PV_FULL(U)+'</figure>'+
       (d.peek ? peekNotice(E, true) : '')+
       '<dl class="cinfo"><div><dt>'+tx('cam.habitacion')+'</dt><dd><b>'+(d.room ? esc(d.room) : tx('dev.sin_usar'))+'</b><span>'+by+'</span></dd></div>'+
       '<div><dt>'+tx('cam.conexion')+'</dt><dd><b class="ok">'+ic('check')+tx('cam.conectada')+'</b><span>'+(d.new ? tx('cam.nueva_usb') : tx('cam.por_usb'))+'</span></dd></div></dl>'+
@@ -398,6 +400,16 @@
   /* «Qué se ve» over the preview of a camera in use, as the app's live view (app-movil screens.js
      modeBar): «Video» and «Esqueleto» switch separately, at least one stays on; only video by
      default, remembered on this PC. A webcam «sin usar» has no pose, so it only shows video. */
+  /* the figure of a preview: a canvas the loop below draws on (the frame and the skeleton apart) */
+  function PV_OPEN(U, d){
+    return '<figure class="pv2 art'+(U.pvFull?' full':'')+'" id="pv" data-clave="'+esc(d.id)+'">'+roomSVG(d.room || '')+
+      '<canvas class="pv-img" id="pv-img" role="img" aria-label="'+tx('cam.vista_previa', {cam:esc(d.name)})+'" hidden></canvas>';
+  }
+  /* «Pantalla completa» / «Salir»: the preview takes the whole window; Escape also leaves */
+  function PV_FULL(U){
+    const t = U.pvFull ? tx('pv.salir') : tx('pv.pantalla_completa');
+    return '<button type="button" class="pv-full" data-act="pvFull" aria-pressed="'+!!U.pvFull+'" aria-label="'+t+'" title="'+t+'">'+ic(U.pvFull?'shrink':'expand')+'<span>'+t+'</span></button>';
+  }
   function pvMode(E){ return E.pvMode || {video:true, skel:false}; }
   function PV_MODE(E, d){
     if(!d.skel) return '';
@@ -431,8 +443,8 @@
     const err = pk.err ? errs[pk.err] : '';
     const changed = r ? (room && norm(room)!==norm(r)) : (otherOn || !!room);
     const primary = '<button class="btn btn-primary" data-act="useCam"'+(changed && !U.busy?'':' disabled')+'>'+ic('check')+(r?tx('pick.guardar'):tx('pick.usar'))+'</button>';
-    return '<div class="cpane"><figure class="pv2 art" id="pv" data-clave="'+esc(d.id)+'">'+roomSVG(d.room || '')+'<img class="pv-img" id="pv-img" alt="" hidden>'+
-      '<figcaption class="pv-tag">'+ic('eye')+tx('cam.vista_previa', {cam:esc(d.name)})+'</figcaption>'+PV_TIP()+PV_MODE(E, d)+'</figure>'+
+    return '<div class="cpane">'+PV_OPEN(U, d)+
+      '<figcaption class="pv-tag">'+ic('eye')+tx('cam.vista_previa', {cam:esc(d.name)})+'</figcaption>'+PV_TIP()+PV_MODE(E, d)+PV_FULL(U)+'</figure>'+
       '<span class="rooms-l"><span id="rooms-l">'+tx('pick.donde')+'</span>'+infoTip(tx('pick.bano'),tx('pick.bano_l'),{k:'bath',start:1})+'</span><div class="chips2" role="group" aria-labelledby="rooms-l">'+chips+'</div>'+
       (otherOn ? '<div class="other-row field'+(err?' err':'')+'"><label class="sr" for="room-other">'+tx('pick.nombre')+'</label><input class="input" id="room-other" value="'+esc(pk.other || (custom ? r : ''))+'" placeholder="'+tx('pick.ejemplo')+'" autocomplete="off"'+(err?' aria-invalid="true" aria-describedby="room-err"':'')+'></div>' : '')+
       (err ? '<p class="field-msg err-msg" id="room-err" role="alert">'+ic('warn')+'<span>'+err+'</span></p>' : '')+
@@ -856,7 +868,7 @@
   if(typeof document === 'undefined'){ if(typeof module !== 'undefined') module.exports = api; return; }
 
   const $ = id => document.getElementById(id);
-  let E = null, first = true, toastTimer = null, preview = null, previewSrc = null;
+  let E = null, first = true, toastTimer = null, preview = null;
   const U = {tab:'estado', sel:null, open:{}, toast:null, dlg:null, unlinkWipe:false, busy:false, here:false, rooms:null, pick:{room:null, otherOn:false, other:'', err:null},
     rp:{open:false}, adv:{sub:'actividad', cam:null}, checking:false, updToast:false, log:{filters:{persona:true, evento:true, descarte:true, conexion:true, programa:true}, q:'', paused:false, cut:0, open:null, lines:{}, ultimo:0}, meters:{}, acts:null, actScope:'pc', diag:{step:'intro'}};
   let opener = null;
@@ -976,26 +988,97 @@
   }
   function announce(text){ const a = $('pair-ann'); if(a){ a.textContent = ''; setTimeout(() => { a.textContent = text; }, 30); } }
 
-  /* ---------- vista previa local de la cámara elegida (solo en esta PC) ---------- */
-  function showPreview(){
-    const img = $('pv-img'), fig = $('pv');
-    if(!img || !fig) return;
-    const ok = previewSrc && previewSrc.clave === fig.dataset.clave;
-    if(ok){ img.src = previewSrc.src; img.hidden = false; fig.classList.add('live'); }
+  /* ---------- vista previa local de la cámara elegida (solo en esta PC) ----------
+     Smooth: the window asks Python for «what is new since the frame and pose I have» and the call
+     waits a moment for it (long poll), one at a time, so nothing piles up and a webcam frame is
+     shown as soon as it exists (15+ fps). The skeleton comes apart from the picture, as a few
+     normalised points, and is drawn over a <canvas> with the frame, easing from the last pose
+     to the new one on every screen refresh, so it moves continuously between estimates. */
+  const PV_HUESOS = [[0,2],[2,7],[0,5],[5,8],[11,12],[11,23],[12,24],[23,24],[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];  /* = postura.HUESOS */
+  const PV_MORADO = '#4A2A85', PV_DURAZNO = '#FFB59C', PV_BLANCO = '#FFFFFF';
+  const PV = {clave:null, cuadro:-1, pose:-1, img:null, vivo:false, ancho:4, alto:3, cur:null, prev:null, tCur:0, periodo:130, tPose:0,
+              pidiendo:false, sucio:true, lienzo:null, mostrados:0, desde:0, fps:0, raf:0};
+  function pvReset(clave){ Object.assign(PV, {clave:clave, cuadro:-1, pose:-1, img:null, vivo:false, cur:null, prev:null, pidiendo:false, sucio:true}); }
+  function pvDispositivo(clave){ return (E && E.devices || []).find(x => x.id === clave) || null; }
+  /* a webcam «sin usar» has no pose: it only shows video */
+  function pvModoDe(clave){ const d = pvDispositivo(clave), m = pvMode(E); return d && d.skel ? m : {video:true, skel:false}; }
+  /* the pose to draw now: from the one shown when the new one arrived to the new one */
+  function pvPoseAhora(ahora){
+    const c = PV.cur; if(!c) return null;
+    const p = PV.prev; if(!p) return c;
+    const t = Math.min(1, Math.max(0, (ahora - PV.tCur) / PV.periodo)), o = {};
+    for(const k in c) o[k] = p[k] ? [p[k][0] + (c[k][0]-p[k][0])*t, p[k][1] + (c[k][1]-p[k][1])*t] : c[k];
+    return o;
+  }
+  function pvPoseNueva(puntos, ahora){
+    const antes = pvPoseAhora(ahora);
+    if(PV.tPose) PV.periodo = Math.min(400, Math.max(60, PV.periodo*0.6 + (ahora - PV.tPose)*0.4));
+    PV.prev = puntos ? antes : null; PV.cur = puntos; PV.tCur = ahora; PV.tPose = ahora; PV.sucio = true;
+  }
+  function pvDibujarEsqueleto(g, pose, w, h, conVideo){
+    const grosor = Math.max(2, Math.round(h/160)), P = {};
+    for(const k in pose) P[k] = [pose[k][0]*w, pose[k][1]*h];
+    const lineas = (color, ancho) => { g.strokeStyle = color; g.lineWidth = ancho; g.beginPath(); for(const [a, b] of PV_HUESOS) if(P[a] && P[b]){ g.moveTo(P[a][0], P[a][1]); g.lineTo(P[b][0], P[b][1]); } g.stroke(); };
+    const puntos = (color, radio) => { g.fillStyle = color; g.beginPath(); for(const k in P){ g.moveTo(P[k][0]+radio, P[k][1]); g.arc(P[k][0], P[k][1], radio, 0, 6.2832); } g.fill(); };
+    g.lineCap = 'round';
+    if(conVideo) lineas(PV_MORADO, grosor+2);  /* a darker outline keeps it visible on a bright room */
+    lineas(PV_BLANCO, grosor);
+    if(conVideo) puntos(PV_MORADO, grosor+2);
+    puntos(PV_DURAZNO, grosor+1);
+  }
+  function pvDibujar(ahora){
+    PV.raf = global.requestAnimationFrame(pvDibujar);
+    const cv = $('pv-img'), fig = $('pv');
+    if(!cv || !fig || fig.dataset.clave !== PV.clave){ return; }
+    if(PV.lienzo !== cv){ PV.lienzo = cv; PV.sucio = true; }
+    const m = pvModoDe(PV.clave), animando = PV.prev && ahora - PV.tCur < PV.periodo + 20;
+    if(!PV.sucio && !animando) return;
+    PV.sucio = false;
+    const visible = PV.vivo && (m.video ? !!PV.img : true);
+    cv.hidden = !visible; fig.classList.toggle('live', visible);
+    if(!visible) return;
+    const w = U.pvFull ? 960 : 480, h = Math.round(w * PV.alto / PV.ancho);
+    if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+    const g = cv.getContext('2d');
+    if(m.video && PV.img) g.drawImage(PV.img, 0, 0, w, h); else { g.fillStyle = PV_MORADO; g.fillRect(0, 0, w, h); }
+    const pose = m.skel ? pvPoseAhora(ahora) : null;
+    if(pose) pvDibujarEsqueleto(g, pose, w, h, m.video && !!PV.img);
+  }
+  function pvImagen(jpeg){
+    const im = new Image();
+    im.onload = () => { PV.img = im; PV.sucio = true; PV.mostrados++; const t = performance.now(); if(t - PV.desde >= 1000){ PV.fps = PV.mostrados*1000/(t - PV.desde); PV.mostrados = 0; PV.desde = t; } };
+    im.src = 'data:image/jpeg;base64,'+jpeg;
+  }
+  function pvRespuesta(r, clave){
+    const ahora = performance.now();
+    if(!r || !E || PV.clave !== clave) return;
+    const m = pvModoDe(clave);
+    if(PV.vivo !== !!r.vivo) PV.sucio = true;
+    PV.vivo = !!r.vivo; if(!r.vivo){ PV.img = null; }
+    if(r.ancho && r.alto){ if(r.ancho !== PV.ancho || r.alto !== PV.alto) PV.sucio = true; PV.ancho = r.ancho; PV.alto = r.alto; }
+    if(r.cuadro != null) PV.cuadro = r.cuadro;
+    if(r.jpeg) pvImagen(r.jpeg);
+    if(m.skel){
+      if(r.pose_n !== PV.pose || (!r.pose && PV.cur)){ PV.pose = r.pose_n; pvPoseNueva(r.pose || null, ahora); }
+    } else if(PV.cur){ PV.cur = PV.prev = null; PV.sucio = true; }
   }
   function pollPreview(){
     const fig = $('pv');
-    if(!fig || U.tab !== 'camaras' || document.hidden){ previewSrc = null; return; }
+    if(!fig || U.tab !== 'camaras' || document.hidden || !E){ U.pvFull = U.pvFull && !!fig && U.tab === 'camaras'; if(PV.clave !== null || PV.vivo) pvReset(null); return; }
     const clave = fig.dataset.clave, b = bridge();
-    if(!b || !b.vistaPrevia) return;
-    Promise.resolve(b.vistaPrevia(clave)).then(r => {
-      const img = $('pv-img'), f = $('pv');
-      if(!img || !f || f.dataset.clave !== clave) return;
-      if(r && r.jpeg){ previewSrc = {clave:clave, src:'data:image/jpeg;base64,'+r.jpeg}; img.src = previewSrc.src; img.hidden = false; f.classList.add('live'); }
-      else { previewSrc = null; img.hidden = true; f.classList.remove('live'); }
-    }).catch(() => {});
+    if(clave !== PV.clave) pvReset(clave);
+    if(PV.pidiendo || !b) return;
+    const m = pvModoDe(clave);
+    PV.pidiendo = true;
+    let p;
+    if(b.vistaPreviaFotograma) p = Promise.resolve(b.vistaPreviaFotograma(clave, PV.cuadro, PV.pose, !!m.video, !!m.skel, !!U.pvFull));
+    else if(b.vistaPrevia) p = Promise.resolve(b.vistaPrevia(clave)).then(r => r && r.jpeg ? {vivo:true, jpeg:r.jpeg, cuadro:PV.cuadro+1, pose_n:-1, pose:null} : {vivo:false});
+    else { PV.pidiendo = false; return; }
+    p.then(r => { PV.pidiendo = false; pvRespuesta(r, clave); setTimeout(pollPreview, r && r.vivo ? 0 : 120); }, () => { PV.pidiendo = false; });
   }
-  preview = setInterval(pollPreview, 250);
+  preview = setInterval(pollPreview, 250);  /* the safety net: the chain above re-arms itself */
+  if(global.requestAnimationFrame) PV.raf = global.requestAnimationFrame(pvDibujar);
+  function showPreview(){ PV.lienzo = null; PV.sucio = true; }
 
   /* ---------- acciones ---------- */
   function call(name, arg){
@@ -1007,6 +1090,7 @@
     close(){ if(U.dlg==='salir'){ U.dlg = null; render(); } call('cerrar'); },
     tab(el){ if(U.rp.open && el.dataset.arg!=='avanzado') ACT.replayClose(); U.tab = el.dataset.arg; render(); const t = $('tab-'+U.tab); if(t) t.focus({preventScroll:true}); if(U.tab==='avanzado') loadActs(); },
     toCams(){ U.tab = 'camaras'; render(); const t = $('tab-camaras'); if(t) t.focus({preventScroll:true}); },
+    pvFull(){ U.pvFull = !U.pvFull; PV.sucio = true; render(); const b = document.querySelector('#pv .pv-full'); if(b) b.focus({preventScroll:true}); },
     pvMode(el){
       const m = Object.assign({}, pvMode(E)), k = el.dataset.arg;
       m[k] = !m[k];
@@ -1014,7 +1098,7 @@
       E.pvMode = m; render();
       call('vistaPreviaModo', [m.video, m.skel]).then(r => { if(r && E){ E.pvMode = r; render(); } }).catch(() => {});
     },
-    selCam(el){ U.sel = el.dataset.arg; previewSrc = null; U.pick = {room:null, otherOn:false, other:'', err:null}; render(); },
+    selCam(el){ U.sel = el.dataset.arg; pvReset(null); U.pick = {room:null, otherOn:false, other:'', err:null}; render(); },
     advToggle(){
       const activar = !E.advanced;
       call('modoAvanzado', activar).then(r => {
@@ -1220,6 +1304,7 @@
   document.addEventListener('keydown', e => {
     const t = e.target, role = t.getAttribute && t.getAttribute('role');
     if(e.key==='Enter' && t.id==='room-other'){ e.preventDefault(); ACT.useCam(); return; }
+    if(e.key==='Escape' && U.pvFull && !U.dlg && !ITIP.open){ e.preventDefault(); ACT.pvFull(); return; }
     if(U.dlg){
       if(e.key==='Escape'){ e.preventDefault(); if(!(U.dlg==='diag' && U.diag.step==='busy')) closeDlg(); return; }
       if(e.key==='Tab'){
@@ -1414,7 +1499,7 @@
   let bootLang = 'es', bootStep = 0;
   function arranqueFin(){ const b = document.querySelector('.boot'); if(b) b.classList.add('out'); }
 
-  global.ttg = { actualizar, arranque, arranqueFin, accion };
+  global.ttg = { actualizar, arranque, arranqueFin, accion, get pvFps(){ return PV.fps; } };
   /* ?idioma=en at load: the language before the first state (Python sends it in every state) */
   try{ const q = new URLSearchParams(global.location.search).get('idioma'); if(q){ setIdioma(q); bootLang = LANG; } }catch(e){}
   if(document.body.dataset.pagina === 'arranque'){

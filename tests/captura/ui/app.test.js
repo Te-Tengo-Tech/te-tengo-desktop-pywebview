@@ -100,7 +100,15 @@ ui.ITIP.open = null;
 const conPose = {...E.tres, devices: E.tres.devices.map(d => ({...d, skel: d.id === 'dormitorio'}))};
 const modo = ui.win(conPose, U({tab:'camaras', sel:'dormitorio'}), '');
 assert.match(modo, /<div class="pv-mode" role="group" aria-label="Qué se ve"><button type="button" class="pv-t on" data-act="pvMode" data-arg="video" aria-pressed="true"><svg[^>]*><path d="M4\.5 12\.5l5 5L20 7"\/><\/svg><span>Video<\/span><\/button><button type="button" class="pv-t" data-act="pvMode" data-arg="skel" aria-pressed="false"><svg[^>]*><circle cx="12" cy="4\.6"/);
-assert.match(modo, /<span>Esqueleto<\/span><\/button><\/div><\/figure>/);
+assert.match(modo, /<span>Esqueleto<\/span><\/button><\/div><button type="button" class="pv-full" data-act="pvFull" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa"><svg[^>]*>.*?<\/svg><span>Pantalla completa<\/span><\/button><\/figure>/);
+// The picture is a canvas (frame and skeleton drawn apart); full screen marks the figure and offers «Salir».
+assert.match(modo, /<figure class="pv2 art" id="pv" data-clave="dormitorio">/);
+assert.match(modo, /<canvas class="pv-img" id="pv-img" role="img" aria-label="Vista previa · Logitech C920" hidden><\/canvas>/);
+const completa = ui.win(conPose, U({tab:'camaras', sel:'dormitorio', pvFull:true}), '');
+assert.match(completa, /<figure class="pv2 art full" id="pv" data-clave="dormitorio">/);
+assert.match(completa, /class="pv-full" data-act="pvFull" aria-pressed="true" aria-label="Salir"[^>]*><svg[^>]*>.*?<\/svg><span>Salir<\/span>/);
+// The same button over the preview of a webcam «sin usar» (video only) and in «Elegir aquí».
+assert.match(camaras, /data-act="pvFull"/);
 const ambos = ui.win({...conPose, pvMode:{video:true, skel:true}}, U({tab:'camaras', sel:'dormitorio'}), '');
 assert.match(ambos, /class="pv-t on" data-act="pvMode" data-arg="skel" aria-pressed="true"/);
 // A webcam «sin usar» has no live pose: only its video, no switches.

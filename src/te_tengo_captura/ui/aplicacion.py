@@ -145,6 +145,7 @@ class Aplicacion:
             reintentar_ahora=agente.reintentar_ahora,
             vista_previa=agente.vista_previa_jpeg,
             modo_vista_previa=agente.cambiar_vista_previa,
+            vista_previa_fotograma=agente.vista_previa_fotograma,
             acciones=Acciones(
                 otro_codigo=agente.otro_codigo,
                 vincular_de_nuevo=agente.vincular_de_nuevo,

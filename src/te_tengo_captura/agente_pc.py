@@ -387,6 +387,9 @@ class AgentePc:
     def vista_previa_jpeg(self, clave: str, modo: ModoVista = ModoVista.VIDEO) -> bytes | None:
         return self.camaras.vista_previa_jpeg(clave, modo)
 
+    def vista_previa_fotograma(self, clave: str, **pedido: Any) -> dict[str, Any] | None:
+        return self.camaras.vista_previa_fotograma(clave, **pedido)
+
     def estado_movimientos(self) -> EstadoMovimientos:
         return self._cliente.estado_movimientos()
 

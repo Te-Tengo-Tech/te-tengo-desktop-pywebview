@@ -443,6 +443,14 @@ class Coordinador:
             return self.pc.vista_previa_jpeg(clave, self._previa)
         return None
 
+    def vista_previa_fotograma(self, clave: str, **pedido: Any) -> dict[str, Any] | None:
+        """The smooth preview (frame + pose apart) of the «Cámaras» tab, only for this window."""
+        if self.agente is not None:
+            return self.agente.vista_previa_fotograma(clave, **pedido)
+        if self.pc is not None:
+            return self.pc.vista_previa_fotograma(clave, **pedido)
+        return None
+
     def cambiar_vista_previa(self, video: bool, esqueleto: bool) -> dict[str, bool]:
         """«Qué se ve» in the local preview («Video», «Esqueleto»): remembered on this PC. Only
         the picture of this window changes; nothing is recorded or sent."""
