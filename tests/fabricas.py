@@ -56,3 +56,10 @@ ARRODILLADA = pose(cabeza=(320, 160), cadera=(320, 280), tobillos=(290, 340))
 # standing height, far from the floor.
 SENTADA_EN_LA_CAMA = pose(cabeza=(320, 150), cadera=(320, 262), tobillos=(380, 340))
 EN_LA_CAMA = pose(cabeza=(200, 262), cadera=(320, 262), tobillos=(440, 262))
+
+# Stumble (rule R7b): the hip drops and the body leans to θ ≈ 57°, still taller than wide
+# (P ≈ 0.65), so it never reaches M2 (θ < 45°) nor M3. No raised arm is needed.
+TROPIEZO = pose(cabeza=(420, 190), cadera=(330, 265), tobillos=(310, 340))
+
+# Leaning like the stumble but with the hip at its standing height (no drop).
+INCLINADA_SUAVE = pose(cabeza=(420, 190), cadera=(330, 220), tobillos=(310, 340))

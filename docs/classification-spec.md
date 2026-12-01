@@ -128,6 +128,7 @@ M3 = 1  if  P ≥ T ,  T = 1         when walking P < 1; when falling P > 1
 | **R5** | `recuperacion` | While on the floor, upright (θ > 45°, P < 1, head above the feet and points visible) for 1 s | **Source:** Chen et al. (2020), section 3.5 and Figure 12: getting up is the reverse process of the fall, and it is recognized when the angle exceeds 45° again and the ratio stays below 1 "for a period". The article does not give its duration; the 1 s value is adaptation A8, calibrated. |
 | **R6** | `caida_confirmada` | Still in `EN_EL_SUELO` after 30 s. If the person is not visible, the time keeps counting. | **Backlog:** US-13, "Confirmación por permanencia en el suelo". |
 | **R7** | `movimiento_inestable` | M1 and M2 without reaching M3, and the person is upright again within the window | **Proposal** (see below). |
+| **R7b** | `movimiento_inestable` | The body is below 60° with P < 1 for 0.4 s, the hip dropped at ≥ 0.2 bodies/s in the last second, and the person is upright again (θ ≥ 60°, P < 1) within 2 s; R4 or R9 cancel it | **Proposal** (see below). Same event as R7. |
 | **R8** | `deteccion_no_confiable` | 300 consecutive seconds without a valid pose. The notice is sent once, until the person is seen again. | **Backlog:** US-15, "Condiciones de captura". |
 | **R9** | `caida` (slow fall) | Outside `EN_EL_SUELO`: the person was upright during the last 10 s, the hip is ≥ 0.4 center-line lengths below the highest upright hip of those 10 s, and the body has been horizontal (M3) for 2 s. Goes to `EN_EL_SUELO` like R4. | **Proposal** (see below; ADR 0009). |
 
@@ -143,6 +144,11 @@ In the results of Chen et al. (2020), section 4.2:
 Therefore, requiring M1 **and** M2 rules out crouching (M1 only) and bending over (M2 only). Walking and sitting down meet neither. If M3 does not follow and the person is upright again, the system treats it as a recovered loss of balance.
 
 **Limitation:** it does not detect a slight sway while standing or a sudden lean without tilting. The search for sources for these cases is ongoing.
+
+### R7b: a stumble that is recovered (proposal)
+R7 needs the body below 45° (M2) **and** a box that is not wider than tall (M3 false). A real stumble does not do that: a person who loses balance leans to 50–60° and, when the lean reaches 45°, the box is already wider than tall, so R4 fires instead. R7 only fired on poses with a raised arm (the `TAMBALEO` fixture) or on mis-estimated frames. No public dataset labels recovered stumbles (see `docs/validation.md`), so the thresholds below are not calibrated on real stumbles.
+
+R7b opens a sway when the body has been below 60° (with P < 1, head above the feet) for 0.4 s and the hip dropped at least 0.2 bodies per second in the last second. It emits `movimiento_inestable` when the person is clearly upright again (θ ≥ 60°, P < 1, key points visible) within 2 s of opening. A `caida` (R4 or R9) cancels it, and a posture held longer than 2 s (bending over, picking up an object) lapses without an event. R4, R5, R6 and R9 are unchanged.
 
 ### R9: slow falls (proposal)
 R4 needs the hip to go down **while** the body is tilted, and the horizontal posture within 1.48 s. A slow fall can break both: sliding down from a chair or a bed keeps the torso upright while the hip goes down; lying back after sagging to the floor or after kneeling tilts the body when the hip no longer goes down; and sagging can take longer than the window. Such falls are frequent in older adults: in 227 falls filmed in long-term care, 12 % happened while sitting down and 11 % were collapses (Robinovitch et al., 2013).

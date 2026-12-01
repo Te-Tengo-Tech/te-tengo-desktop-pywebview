@@ -40,6 +40,7 @@ def test_el_puente_expone_solo_los_metodos_del_contrato() -> None:
         "buscarWebcam",
         "reintentarAhora",
         "vistaPrevia",
+        "vistaPreviaFotograma",
         "vistaPreviaModo",
         "otroCodigo",
         "vincularDeNuevo",
@@ -78,6 +79,14 @@ def test_el_puente_expone_solo_los_metodos_del_contrato() -> None:
     assert puente.vistaPrevia("sala") == {"jpeg": "/9hqcGVn"}
     assert puente.vistaPrevia("otra") == {"jpeg": None}
     assert puente.vistaPreviaModo(True, False) == {"video": True, "skel": False}  # the default
+    # The smooth preview: nobody to show -> «not live», nothing else, and the window's numbers back.
+    assert puente.vistaPreviaFotograma("sala", 3, 4) == {
+        "cuadro": 3,
+        "pose_n": 4,
+        "vivo": False,
+        "jpeg": None,
+        "pose": None,
+    }
     puente.minimizar()
     puente.cerrar()
     assert llamadas.ocultar == 2  # both hide to the tray, neither stops the agent
@@ -271,3 +280,39 @@ def _pantallas_de_vinculacion() -> dict[str, Any]:
         "rechazada": {"screen": "rechazada"},
         "quitada": {"screen": "quitada", "who": "Rosa Huamán", "at": "11:20"},
     }
+
+
+def test_el_puente_entrega_el_fotograma_en_base64_y_con_la_espera_corta() -> None:
+    pedidos: list[tuple[str, dict[str, Any]]] = []
+
+    def fotograma(clave: str, **pedido: Any) -> dict[str, Any]:
+        pedidos.append((clave, pedido))
+        return {
+            "cuadro": 7,
+            "pose_n": 2,
+            "vivo": True,
+            "jpeg": b"\xff\xd8jpeg",
+            "pose": {"0": [0.5, 0.5]},
+        }
+
+    puente = Puente(
+        dict, lambda: None, lambda: False, lambda: True, vista_previa_fotograma=fotograma
+    )
+    r = puente.vistaPreviaFotograma("sala", 6, 2, True, True, True)
+    assert r["jpeg"] == "/9hqcGVn"
+    assert r["pose"] == {"0": [0.5, 0.5]}
+    assert r["cuadro"] == 7
+    clave, pedido = pedidos[0]
+    assert clave == "sala"
+    assert (pedido["cuadro"], pedido["pose"], pedido["grande"]) == (6, 2, True)
+    assert 0 < pedido["espera_s"] <= 0.2  # a long poll that never ties the bridge for long
+
+
+def test_la_ventana_dibuja_los_mismos_huesos_que_el_agente() -> None:
+    """The window draws the skeleton on a canvas: its bone list must be ``postura.HUESOS``."""
+    from te_tengo_captura.captura.postura import HUESOS
+
+    js = (WEB / "app.js").read_text(encoding="utf-8")
+    m = re.search(r"const PV_HUESOS = (\[\[.*?\]\]);", js)
+    assert m is not None
+    assert tuple(tuple(h) for h in json.loads(m.group(1))) == HUESOS
