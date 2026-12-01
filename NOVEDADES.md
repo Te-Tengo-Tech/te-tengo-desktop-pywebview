@@ -8,6 +8,12 @@
 
 ## [Unreleased]
 
+## [0.9.0]
+
+- Nuevo en «Cámaras»: la vista previa se puede ver a pantalla completa y se mueve con más fluidez.
+- Ahora avisa también cuando alguien tropieza y logra recuperarse. A veces puede avisar de más en actividades diarias; las caídas se detectan igual que antes.
+- La detección ya no se detiene un momento al guardar un aviso o un video cuando no hay internet.
+
 ## [0.8.0]
 
 - Ahora la aplicación también está en inglés: elige el idioma en «Avanzado», en «Acerca de».
