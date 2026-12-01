@@ -168,6 +168,9 @@ class ClasificadorCinematico:
         self._primer_instante: float | None = None
         self._ultimo_valido: float | None = None
         self._aviso_no_confiable = False
+        self._ultima_bajada_rapida: float | None = None  # R7b: last fast hip drop
+        self._tambaleo_desde: float | None = None  # R7b: instant the sway opened
+        self._inclinado_desde: float | None = None  # R7b: body below the angle since
 
     @property
     def fase(self) -> Fase:
@@ -233,6 +236,8 @@ class ClasificadorCinematico:
             "velocidad": round(velocidad, 3) if velocidad is not None else -1.0,
         }
 
+        inestable = self._observar_tambaleo(instante, p, velocidad)
+
         # R9 watches every frame outside the floor phase, so a fall that started as R4 but did
         # not become horizontal within the reaction window can still be declared.
         lenta = self._fase is not Fase.EN_EL_SUELO and self._lenta.observar(
@@ -248,6 +253,7 @@ class ClasificadorCinematico:
                 return [self._entrar_al_suelo(instante, datos)]
             if erguido:
                 self._fase = Fase.NORMAL
+                self._tambaleo_desde = None
                 return [Evento(TipoEvento.MOVIMIENTO_INESTABLE, instante, datos)]
             if instante - self._inicio_caida > self._u.ventana_reaccion_s:
                 self._fase = Fase.NORMAL
@@ -257,6 +263,9 @@ class ClasificadorCinematico:
             return [self._entrar_al_suelo(instante, datos)]
         if self._fase is Fase.INICIO_CAIDA:
             return []
+
+        if inestable and self._fase is Fase.NORMAL:
+            return [Evento(TipoEvento.MOVIMIENTO_INESTABLE, instante, datos)]
 
         if self._fase is Fase.EN_EL_SUELO:
             if erguido_sostenido:
@@ -268,7 +277,61 @@ class ClasificadorCinematico:
 
     # ------------------------------------------------------------------ internals
 
+    def _observar_tambaleo(
+        self, instante: float, p: parametros.Parametros, velocidad: float | None
+    ) -> bool:
+        """Rule R7b: a sway after a fast hip drop that the person recovers from.
+
+        R7 only sees a loss of balance that tilts the body below 45° (M2) without making the
+        bounding box wider than tall (M3), which a real stumble almost never does. R7b opens a
+        sway when the body has been below ``angulo_inestable_max_grados`` (with P < 1) for
+        ``persistencia_inestable_s`` and the hip dropped at ``velocidad_inestable_min`` in the
+        last second. It ends as ``movimiento_inestable`` when the person is clearly upright
+        again (above that angle, P < 1, head above the feet, key points visible) within
+        ``ventana_inestable_s``. A fall (R4 or R9) cancels it, and a posture held longer than
+        the window (bending over, picking up an object) lapses.
+        """
+        if self._fase is Fase.EN_EL_SUELO:
+            self._tambaleo_desde = self._ultima_bajada_rapida = self._inclinado_desde = None
+            return False
+        u = self._u
+        if velocidad is not None and velocidad >= u.velocidad_inestable_min:
+            self._ultima_bajada_rapida = instante
+        inclinado = p.angulo_grados < u.angulo_inestable_max_grados
+        reciente = (
+            self._ultima_bajada_rapida is not None and instante - self._ultima_bajada_rapida <= 1.0
+        )
+        if self._tambaleo_desde is None:
+            posible = (
+                inclinado and not p.cabeza_bajo_pies and p.razon_ancho_alto < u.razon_ancho_alto_min
+            )
+            if not posible:
+                self._inclinado_desde = None
+            elif self._inclinado_desde is None:
+                self._inclinado_desde = instante
+            sostenido = (
+                self._inclinado_desde is not None
+                and instante - self._inclinado_desde >= u.persistencia_inestable_s
+            )
+            if posible and reciente and sostenido:
+                self._tambaleo_desde = instante
+            return False
+        if instante - self._tambaleo_desde > u.ventana_inestable_s:
+            self._tambaleo_desde = None
+            return False
+        recuperada = (
+            p.puntos_visibles
+            and not p.cabeza_bajo_pies
+            and p.angulo_grados >= u.angulo_inestable_max_grados
+            and p.razon_ancho_alto < u.razon_ancho_alto_min
+        )
+        if recuperada:
+            self._tambaleo_desde = self._ultima_bajada_rapida = None
+            return True
+        return False
+
     def _entrar_al_suelo(self, instante: float, datos: dict[str, float]) -> Evento:
+        self._tambaleo_desde = self._ultima_bajada_rapida = self._inclinado_desde = None
         self._lenta.reiniciar()
         self._fase = Fase.EN_EL_SUELO
         self._instante_caida = instante

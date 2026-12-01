@@ -80,6 +80,37 @@ class Umbrales(BaseModel):
         ge=0,
         description="R9. Tiempo que el cuerpo debe seguir horizontal y abajo en una caída lenta.",
     )
+    angulo_inestable_max_grados: float = Field(
+        default=60.0,
+        gt=0,
+        lt=90,
+        description=(
+            "R7b. Por debajo de este ángulo con el suelo, después de una bajada rápida de la "
+            "cadera, el cuerpo se está tambaleando (más holgado que R2: un tropiezo casi nunca "
+            "llega a 45°)."
+        ),
+    )
+    velocidad_inestable_min: float = Field(
+        default=0.2,
+        gt=0,
+        description="R7b. Bajada de la cadera, en cuerpos por segundo, que abre un tambaleo.",
+    )
+    persistencia_inestable_s: float = Field(
+        default=0.4,
+        ge=0,
+        description=(
+            "R7b. Tiempo mínimo que el cuerpo debe seguir inclinado para abrir el tambaleo "
+            "(descarta un fotograma suelto mal estimado)."
+        ),
+    )
+    ventana_inestable_s: float = Field(
+        default=2.0,
+        gt=0,
+        description=(
+            "R7b. Tiempo máximo entre que se abre el tambaleo y la persona vuelve a estar "
+            "erguida; pasado ese tiempo es una postura deliberada (agacharse, recoger) y no avisa."
+        ),
+    )
     sin_deteccion_confiable_s: float = Field(
         default=300.0,
         gt=0,
