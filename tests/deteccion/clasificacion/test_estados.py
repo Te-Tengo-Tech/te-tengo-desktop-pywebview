@@ -317,3 +317,48 @@ def test_umbrales_de_caida_lenta_por_defecto() -> None:
         10.0,
         2.0,
     )
+
+
+def test_tropiezo_recuperado_es_movimiento_inestable(umbrales: Umbrales) -> None:
+    # R7b: a stumble that never tilts below 45° nor widens the box, and is upright again.
+    c = ClasificadorCinematico(umbrales)
+    secuencia = [*de_pie(0, 1.0), *tramo(1.1, 1.8, fabricas.TROPIEZO), *de_pie(1.9, 3.0)]
+    eventos = reproducir(c, secuencia)
+    assert [t for _, t in eventos] == [TipoEvento.MOVIMIENTO_INESTABLE]
+    assert eventos[0][0] == 1.9
+
+
+def test_tropiezo_instantaneo_no_abre_el_tambaleo(umbrales: Umbrales) -> None:
+    # One badly estimated frame does not count: the lean must last persistencia_inestable_s.
+    c = ClasificadorCinematico(umbrales)
+    secuencia = [*de_pie(0, 1.0), (1.1, fabricas.TROPIEZO), *de_pie(1.2, 3.0)]
+    assert reproducir(c, secuencia) == []
+
+
+def test_postura_inclinada_larga_no_es_movimiento_inestable(umbrales: Umbrales) -> None:
+    # Bending over for longer than ventana_inestable_s is deliberate: no event.
+    c = ClasificadorCinematico(umbrales)
+    secuencia = [*de_pie(0, 1.0), *tramo(1.1, 4.5, fabricas.TROPIEZO), *de_pie(4.6, 6.0)]
+    assert reproducir(c, secuencia) == []
+
+
+def test_inclinarse_sin_bajar_la_cadera_no_es_movimiento_inestable(umbrales: Umbrales) -> None:
+    c = ClasificadorCinematico(umbrales)
+    secuencia = [*de_pie(0, 1.0), *tramo(1.1, 1.8, fabricas.INCLINADA_SUAVE), *de_pie(1.9, 3.0)]
+    assert reproducir(c, secuencia) == []
+
+
+def test_tropiezo_que_termina_en_el_suelo_es_caida_sin_aviso_inestable(umbrales: Umbrales) -> None:
+    c = ClasificadorCinematico(umbrales)
+    secuencia = [*de_pie(0, 1.0), *tramo(1.1, 1.8, fabricas.TROPIEZO), (1.9, fabricas.TENDIDA)]
+    assert [t for _, t in reproducir(c, secuencia)] == [TipoEvento.CAIDA]
+
+
+def test_umbrales_del_tambaleo_por_defecto() -> None:
+    u = Umbrales()
+    assert (
+        u.angulo_inestable_max_grados,
+        u.velocidad_inestable_min,
+        u.persistencia_inestable_s,
+        u.ventana_inestable_s,
+    ) == (60.0, 0.2, 0.4, 2.0)
